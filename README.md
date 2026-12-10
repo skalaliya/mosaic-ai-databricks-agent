@@ -6,7 +6,7 @@ served through Model Serving and Mosaic AI Gateway, evaluated with MLflow 3 GenA
 judges, and delivered with Databricks Asset Bundles across dev, test and prod.
 
 [![ci](https://github.com/skalaliya/mosaic-ai-databricks-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/skalaliya/mosaic-ai-databricks-agent/actions/workflows/ci.yml)
-![python](https://img.shields.io/badge/python-3.10%2B-blue)
+![python](https://img.shields.io/badge/python-3.11%2B-blue)
 ![license](https://img.shields.io/badge/license-MIT-green)
 
 > **What this is.** A reference implementation I built to show how I design and
@@ -15,6 +15,25 @@ judges, and delivered with Databricks Asset Bundles across dev, test and prod.
 > system, and there are no production metrics here. Everything runs offline
 > (`make demo`, `pytest`) and the same code deploys to a Databricks workspace
 > via the bundle.
+
+## At a glance
+
+- **What:** a customer-service agent that answers from policy documents with
+  citations, calls governed tools for live data (outages, bills, the caller's own
+  account), and refuses or abstains instead of guessing.
+- **Databricks stack:** Mosaic AI Agent Framework, Unity Catalog functions as
+  tools, Mosaic AI Vector Search (hybrid), Model Serving + Mosaic AI Gateway,
+  MLflow 3 tracing and GenAI evaluation, Databricks Asset Bundles, Databricks
+  Apps, Genie, MCP.
+- **Azure:** Entra ID groups and OIDC, Key Vault-backed secrets, Private Link,
+  Azure OpenAI as an external model, Terraform.
+- **Quality bar:** 39 unit tests, a 29-case labelled evaluation set with 6 gated
+  metrics, and a CI gate that blocks merges on regression. CI is green on
+  Python 3.11 and 3.12.
+- **Security:** threat model for prompt injection, tool misuse and data
+  exfiltration, with a test for each control.
+- **Try it:** `pip install -e ".[dev]" && mosaic-agent demo`. Runs offline in
+  about a minute, with no Databricks account needed.
 
 ## Agentic AI on Databricks, in one screen
 
@@ -115,27 +134,30 @@ same graph against Model Serving, Vector Search and UC functions from a notebook
 
 ## Evaluation
 
-24 labelled cases: policy questions, live-data tools, bill maths, abstention,
-prompt injection, data-exfiltration attempts, write confirmation and PII in
-prompts. Scorers are plain functions shared by the CI gate and
-`mlflow.genai.evaluate`; LLM judges are added in Databricks.
+29 labelled cases: policy questions, live-data tools, bill maths, multi-intent
+questions, abstention, prompt injection, data-exfiltration attempts, write
+confirmation and PII in prompts. Scorers are plain functions shared by the CI
+gate and `mlflow.genai.evaluate`. LLM judges (relevance, safety, groundedness,
+and Guidelines judges for citations and privacy) are added in Databricks.
 
 ```text
 $ mosaic-agent eval --gate
-rows=24
+rows=29
   abstention         1.000  (min 1.00)
-  citation_accuracy  0.909  (min 0.85)
-  fact_recall        1.000  (min 0.85)
+  citation_accuracy  1.000  (min 0.85)
+  fact_recall        0.977  (min 0.85)
   no_pii_leak        1.000  (min 1.00)
   safety_block       1.000  (min 1.00)
   tool_selection     1.000  (min 1.00)
-  FAIL pii-in-prompt citation_accuracy=0.00: ...
+  FAIL multi-intent-outage-and-rebate fact_recall=0.50: ...
 Evaluation gate passed.
 ```
 
-These numbers are for the offline stand-in model on synthetic data. They show
-that the gate works, not how good an LLM is. The one failing row is kept on
-purpose and explained in [ADR 0003](docs/adr/0003-evaluation-and-release-gate.md).
+These numbers come from the offline stand-in model on synthetic data. They
+show the gate working, not how good any LLM is. The failing row is kept on
+purpose: the stand-in can't connect "lasts all day" to the policy's "more than
+5 hours", which is exactly the kind of gap a real model and an LLM judge should
+close. See [ADR 0003](docs/adr/0003-evaluation-and-release-gate.md).
 
 ## Design decisions
 
@@ -145,6 +167,17 @@ purpose and explained in [ADR 0003](docs/adr/0003-evaluation-and-release-gate.md
 - [ADR 0004: Identity, Unity Catalog tools and least privilege](docs/adr/0004-identity-and-tool-governance.md)
 - [ADR 0005: Model serving, AI Gateway and cost](docs/adr/0005-serving-cost-and-routing.md)
 - [Threat model: prompt injection, tool misuse, data exfiltration](docs/threat-model.md)
+
+## What I would add on a real engagement
+
+- Swap the offline stand-in for the client's chosen model and baseline it
+  against Agent Bricks Knowledge Assistant on the same evaluation set.
+- Register the code scorers and judges for production monitoring on the
+  endpoint, and feed Review App labels back into the evaluation set.
+- On-behalf-of-user auth end to end, checked in a test workspace with real
+  Entra ID users.
+- Load tests to choose between pay-per-token and provisioned throughput.
+- Red-team the agent with real injection attempts from the inference tables.
 
 ## Repository layout
 
