@@ -8,6 +8,13 @@ bundle:
 include:
   - resources/*.yml
 
+# Build the mosaic_agent wheel on every deploy; jobs install it from ../dist.
+artifacts:
+  mosaic_agent:
+    type: whl
+    build: python -m build --wheel
+    path: .
+
 variables:
   catalog:
     description: Unity Catalog catalog for this environment
@@ -30,6 +37,7 @@ variables:
     description: Key Vault-backed secret scope holding the Azure OpenAI key
     default: kv-harbourline-ai
 
+# Workspace hosts below are placeholders. Replace them with your own workspace URLs.
 targets:
   dev:
     mode: development

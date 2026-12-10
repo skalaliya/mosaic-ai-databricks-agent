@@ -35,8 +35,8 @@ jobs:
         with:
           python-version: "3.12"
       - uses: databricks/setup-cli@main
-      - name: Build wheel
-        run: pip install build && python -m build --wheel
+      - name: Install wheel builder (the bundle builds the wheel on deploy)
+        run: pip install build
       - run: databricks bundle validate -t "$TARGET"
       - run: databricks bundle deploy -t "$TARGET"
       - name: Index, register, evaluate (gated) and deploy the agent

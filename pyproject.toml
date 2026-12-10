@@ -9,7 +9,7 @@ description = "Governed agentic RAG on Azure Databricks with Mosaic AI Agent Fra
 readme = "README.md"
 license = { text = "MIT" }
 authors = [{ name = "Sam Kalaliya" }]
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = ["langgraph>=0.6"]
 
 [project.optional-dependencies]
@@ -31,9 +31,9 @@ addopts = "-q"
 
 [tool.ruff]
 line-length = 140
-target-version = "py310"
+target-version = "py311"
 extend-exclude = ["notebooks"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
-ignore = ["E501", "RUF001", "RUF002"]
+ignore = ["E501", "RUF001", "RUF002", "SIM905"]

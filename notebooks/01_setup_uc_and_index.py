@@ -64,7 +64,10 @@ except Exception:
 from pathlib import Path
 
 sql_text = Path("../sql/uc_functions.sql").read_text().replace("${catalog}", catalog).replace("${schema}", schema)
-for stmt in [s for s in sql_text.split(";\n\n") if s.strip() and not s.strip().startswith("--")]:
-    spark.sql(stmt.strip().rstrip(";"))
+# Statements are separated by a blank line after ";". Drop comment-only lines, keep the SQL.
+for block in sql_text.split(";\n\n"):
+    stmt = "\n".join(line for line in block.splitlines() if not line.lstrip().startswith("--")).strip().rstrip(";")
+    if stmt:
+        spark.sql(stmt)
 
 display(spark.sql(f"SHOW USER FUNCTIONS IN {catalog}.{schema}"))

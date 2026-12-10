@@ -15,6 +15,8 @@ llm_endpoint = dbutils.widgets.get("llm_endpoint")
 uc_model = f"{catalog}.{schema}.customer_agent"
 
 # COMMAND ----------
+from pathlib import Path
+
 import mlflow
 from mlflow.models.resources import DatabricksFunction, DatabricksServingEndpoint, DatabricksTable, DatabricksVectorSearchIndex
 
@@ -33,7 +35,8 @@ with mlflow.start_run(run_name="customer-agent"):
         name="agent",
         python_model=ra.__file__,
         resources=resources,
-        pip_requirements=["mosaic-agent[databricks]"],
+        code_paths=[str(Path(ra.__file__).parents[1])],  # ships the mosaic_agent package with the model
+        pip_requirements=["langgraph>=0.6", "mlflow>=3.1", "databricks-sdk>=0.50", "databricks-vectorsearch>=0.50", "unitycatalog-ai[databricks]", "openai>=1.40"],
         input_example={"input": [{"role": "user", "content": "Is there an outage in Northbridge?"}]},
         model_config={"mode": "databricks", "catalog": catalog, "schema": schema, "llm_endpoint": llm_endpoint},
     )
