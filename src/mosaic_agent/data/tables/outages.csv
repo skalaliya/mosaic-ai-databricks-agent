@@ -1,0 +1,5 @@
+outage_id,suburb,status,priority,properties_affected,started_at,estimated_restoration,cause
+OUT-1042,Northbridge,ACTIVE,P1,212,2026-12-10T05:40:00+11:00,2026-12-10T11:00:00+11:00,Burst 300mm main
+OUT-1043,Glenhaven,ACTIVE,P2,18,2026-12-10T07:15:00+11:00,2026-12-10T10:30:00+11:00,Valve replacement
+OUT-1039,Riverside,RESTORED,P2,34,2026-12-09T13:00:00+11:00,2026-12-09T16:00:00+11:00,Leaking hydrant
+OUT-1037,Bayview,PLANNED,P3,60,2026-12-12T09:00:00+11:00,2026-12-12T13:00:00+11:00,Planned main renewal

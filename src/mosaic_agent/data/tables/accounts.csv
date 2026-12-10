@@ -1,0 +1,4 @@
+account_id,owner_upn,customer_type,suburb,concession,annual_usage_kl,hardship
+ACC-1001,alex@example.com,residential,Northbridge,false,180,false
+ACC-1002,priya@example.com,residential,Glenhaven,true,240,true
+ACC-2001,cafe-owner@example.com,business,Riverside,false,950,false

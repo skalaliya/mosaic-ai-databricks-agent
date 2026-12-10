@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+mlruns/
+mlflow.db
+*.egg-info/
+dist/
+.databricks/
+.terraform/
+*.tfstate*
+.env
+usage.jsonl
+eval_report.json

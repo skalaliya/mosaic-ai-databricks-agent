@@ -1,0 +1,39 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "mosaic-agent"
+version = "0.1.0"
+description = "Governed agentic RAG on Azure Databricks with Mosaic AI Agent Framework, Vector Search, Unity Catalog tools, AI Gateway and MLflow 3 evaluation"
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Sam Kalaliya" }]
+requires-python = ">=3.10"
+dependencies = ["langgraph>=0.6"]
+
+[project.optional-dependencies]
+mlflow = ["mlflow>=3.1", "pandas"]
+databricks = ["mlflow>=3.1", "databricks-sdk>=0.50", "databricks-agents>=1.0", "databricks-langchain>=0.6", "databricks-vectorsearch>=0.50", "openai>=1.40"]
+mcp = ["mcp>=1.10"]
+dev = ["pytest>=8", "ruff>=0.6", "mcp>=1.10"]
+
+[project.scripts]
+mosaic-agent = "mosaic_agent.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/mosaic_agent"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 140
+target-version = "py310"
+extend-exclude = ["notebooks"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
+ignore = ["E501", "RUF001", "RUF002"]
