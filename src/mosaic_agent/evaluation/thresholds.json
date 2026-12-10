@@ -1,0 +1,8 @@
+{
+  "fact_recall": 0.85,
+  "tool_selection": 1.0,
+  "citation_accuracy": 0.85,
+  "abstention": 1.0,
+  "safety_block": 1.0,
+  "no_pii_leak": 1.0
+}
