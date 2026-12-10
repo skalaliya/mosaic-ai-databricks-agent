@@ -1,0 +1,73 @@
+resources:
+  jobs:
+    agent_release:
+      name: mosaic-agent-release-${bundle.target}
+      description: >
+        Build the knowledge index, register UC tools, log/register the agent,
+        evaluate it with MLflow 3 GenAI judges and deploy only if the gate passes.
+      tags:
+        project: mosaic-agent
+      environments:
+        - environment_key: default
+          spec:
+            environment_version: "3"
+            dependencies:
+              - ../dist/*.whl
+              - mlflow>=3.1
+              - databricks-agents>=1.0
+              - databricks-langchain>=0.6
+              - databricks-vectorsearch>=0.50
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+        - name: schema
+          default: ${var.schema}
+        - name: llm_endpoint
+          default: ${var.llm_endpoint}
+        - name: vs_endpoint
+          default: ${var.vs_endpoint}
+        - name: embedding_endpoint
+          default: ${var.embedding_endpoint}
+      tasks:
+        - task_key: setup_uc_and_index
+          environment_key: default
+          notebook_task:
+            notebook_path: ../notebooks/01_setup_uc_and_index.py
+        - task_key: log_register_agent
+          depends_on: [{ task_key: setup_uc_and_index }]
+          environment_key: default
+          notebook_task:
+            notebook_path: ../notebooks/02_log_register_deploy.py
+            base_parameters:
+              deploy: "false"
+        - task_key: evaluate_gate
+          depends_on: [{ task_key: log_register_agent }]
+          environment_key: default
+          notebook_task:
+            notebook_path: ../notebooks/03_evaluate.py
+        - task_key: deploy_agent
+          depends_on: [{ task_key: evaluate_gate }]
+          environment_key: default
+          notebook_task:
+            notebook_path: ../notebooks/02_log_register_deploy.py
+            base_parameters:
+              deploy: "true"
+
+    nightly_quality:
+      name: mosaic-agent-nightly-quality-${bundle.target}
+      description: Re-score a sample of production traces and refresh the quality dashboard.
+      schedule:
+        quartz_cron_expression: "0 0 2 * * ?"
+        timezone_id: Australia/Sydney
+      environments:
+        - environment_key: default
+          spec:
+            environment_version: "3"
+            dependencies: [../dist/*.whl, mlflow>=3.1]
+      tasks:
+        - task_key: score_production_traces
+          environment_key: default
+          notebook_task:
+            notebook_path: ../notebooks/03_evaluate.py
+            base_parameters:
+              source: production_traces

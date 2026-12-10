@@ -1,0 +1,14 @@
+resources:
+  apps:
+    customer_assistant:
+      name: harbourline-assistant-${bundle.target}
+      description: Chat UI for the Mosaic AI customer agent (Databricks Apps, on-behalf-of-user auth)
+      source_code_path: ../app
+      resources:
+        - name: agent-endpoint
+          serving_endpoint:
+            name: agents_${var.catalog}-${var.schema}-customer_agent
+            permission: CAN_QUERY
+      permissions:
+        - group_name: ${var.agent_users_group}
+          level: CAN_USE

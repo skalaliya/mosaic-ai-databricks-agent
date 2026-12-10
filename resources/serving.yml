@@ -1,0 +1,49 @@
+# Azure OpenAI registered as an external model behind Mosaic AI Gateway.
+# The agent endpoint itself is created by databricks.agents.deploy (notebook 02),
+# which gets the Review App, inference tables and monitoring automatically.
+resources:
+  model_serving_endpoints:
+    azure_openai_chat:
+      name: harbourline-azure-openai-${bundle.target}
+      config:
+        served_entities:
+          - name: gpt-4o
+            external_model:
+              name: gpt-4o
+              provider: openai
+              task: llm/v1/chat
+              openai_config:
+                openai_api_type: azure
+                openai_api_base: https://harbourline-aoai.openai.azure.com/
+                openai_deployment_name: gpt-4o
+                openai_api_version: "2024-10-21"
+                openai_api_key: "{{secrets/${var.azure_openai_secret_scope}/azure-openai-key}}"
+      ai_gateway:
+        usage_tracking_config:
+          enabled: true
+        inference_table_config:
+          enabled: true
+          catalog_name: ${var.catalog}
+          schema_name: ${var.schema}
+          table_name_prefix: aoai
+        rate_limits:
+          - calls: 60
+            key: user
+            renewal_period: minute
+          - tokens: 200000
+            key: endpoint
+            renewal_period: minute
+        guardrails:
+          input:
+            safety: true
+            pii:
+              behavior: BLOCK
+          output:
+            safety: true
+            pii:
+              behavior: MASK
+        fallback_config:
+          enabled: true
+      permissions:
+        - group_name: ${var.agent_users_group}
+          level: CAN_QUERY

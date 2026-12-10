@@ -1,0 +1,43 @@
+# Promotes the bundle dev -> test -> prod. Authenticates to Azure Databricks with
+# GitHub OIDC workload identity federation (no long-lived tokens). Skips cleanly
+# when the repository has no workspace configured, which is the case for this
+# public reference repo.
+name: deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Bundle target
+        type: choice
+        options: [test, prod]
+        default: test
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  deploy:
+    if: ${{ vars.DATABRICKS_HOST != '' }}
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.target || 'test' }}  # prod environment requires a reviewer
+    env:
+      DATABRICKS_HOST: ${{ vars.DATABRICKS_HOST }}
+      DATABRICKS_CLIENT_ID: ${{ vars.DATABRICKS_CLIENT_ID }}
+      DATABRICKS_AUTH_TYPE: github-oidc
+      TARGET: ${{ inputs.target || 'test' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: databricks/setup-cli@main
+      - name: Build wheel
+        run: pip install build && python -m build --wheel
+      - run: databricks bundle validate -t "$TARGET"
+      - run: databricks bundle deploy -t "$TARGET"
+      - name: Index, register, evaluate (gated) and deploy the agent
+        run: databricks bundle run -t "$TARGET" agent_release
