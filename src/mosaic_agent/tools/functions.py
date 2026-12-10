@@ -12,6 +12,7 @@ from functools import cache
 from typing import TYPE_CHECKING, Any
 
 from ..config import DATA_DIR
+from ..guardrails.pii import strip_redacted_clauses
 
 if TYPE_CHECKING:
     from .registry import ToolContext
@@ -31,7 +32,7 @@ def _table(name: str) -> tuple[dict[str, str], ...]:
 
 
 def search_policies(ctx: ToolContext, query: str) -> list[dict[str, Any]]:
-    hits = ctx.retriever.search(query)
+    hits = ctx.retriever.search(strip_redacted_clauses(query))
     return [
         {"citation": h.chunk.citation, "title": h.chunk.title, "section": h.chunk.section, "text": h.chunk.text, "score": h.score}
         for h in hits

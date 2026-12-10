@@ -21,8 +21,15 @@ New failures found in production traces or the Review App become new rows.
 
 ## Known failure
 
-`pii-in-prompt` currently fails citation accuracy: after the email and phone
-are masked, the words "email" and "phone" pull the privacy policy above the
-service-request policy. It is left in the set on purpose. The gate threshold
-allows it and the fix (query rewriting after masking) is tracked as the next
-improvement.
+`multi-intent-outage-and-rebate` scores 0.5 on fact recall with the offline
+stand-in model. It finds the live outage but can't connect "lasts all day" to
+the policy's "more than 5 hours", so it abstains on the rebate half. The row is
+kept on purpose because it is the reasoning gap a real model should close, and
+the release job measures that with the Groundedness and Correctness judges.
+
+## Fixed
+
+`pii-in-prompt` used to fail citation accuracy: after an email and phone number
+were masked, the words "email" and "phone" pulled the privacy policy above the
+service-request policy. `strip_redacted_clauses` now drops the clauses that
+held masked PII before the text is used as a search query.

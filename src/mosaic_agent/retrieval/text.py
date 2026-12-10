@@ -3,50 +3,13 @@ from __future__ import annotations
 import re
 
 _TOKEN = re.compile(r"[a-z0-9$.]+")
+# Function words plus question filler ("how often", "will I get") that carries no topic.
 STOPWORDS = frozenset(
-    [
-        "a",
-        "an",
-        "and",
-        "are",
-        "as",
-        "at",
-        "be",
-        "by",
-        "can",
-        "do",
-        "does",
-        "for",
-        "from",
-        "how",
-        "i",
-        "if",
-        "in",
-        "is",
-        "it",
-        "its",
-        "my",
-        "of",
-        "on",
-        "or",
-        "the",
-        "to",
-        "what",
-        "when",
-        "where",
-        "which",
-        "who",
-        "will",
-        "with",
-        "you",
-        "your",
-        "me",
-        "we",
-        "our",
-        "there",
-        "this",
-        "that",
-    ]
+    (
+        "a an and are as at be by can do does for from how i if in is it its my of on or the to "
+        "what when where which who will with you your me we our there this that "
+        "often get getting during any about much many right now please tell"
+    ).split()
 )
 
 

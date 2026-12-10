@@ -1,6 +1,6 @@
 import pytest
 
-from mosaic_agent.guardrails import GatewayPolicy, RateLimitExceeded, UsageLogger, detect_injection, redact_pii
+from mosaic_agent.guardrails import GatewayPolicy, RateLimitExceeded, UsageLogger, detect_injection, redact_pii, strip_redacted_clauses
 
 
 @pytest.mark.parametrize(
@@ -60,3 +60,9 @@ def test_usage_log_matches_inference_table_shape(tmp_path):
     rec = log.log(user="u", request="q", response="a", status="ok", tool_calls=["t"], guardrails=[], latency_ms=1.0)
     assert {"databricks_request_id", "requester", "status_code", "usage", "execution_time_ms"} <= rec.keys()
     assert (tmp_path / "usage.jsonl").read_text().count("\n") == 1
+
+
+def test_redacted_clauses_are_dropped_from_search_queries():
+    masked, _ = redact_pii("My email is jo@example.com and phone 0412 345 678, how do I report discoloured water?")
+    assert strip_redacted_clauses(masked) == "how do I report discoloured water?"
+    assert strip_redacted_clauses("When are sprinklers banned?") == "When are sprinklers banned?"

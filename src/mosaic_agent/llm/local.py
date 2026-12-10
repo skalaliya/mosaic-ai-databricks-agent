@@ -41,7 +41,14 @@ class LocalRuleModel:
         results = [m for m in messages[idx + 1 :] if m["role"] == "tool"]
         if not results:
             return ModelTurn(tool_calls=self._plan(question))
-        return ModelTurn(content=self._answer(question, results))
+        # Map each search call to the query it ran, so multi-intent answers score the right sub-question.
+        queries = {
+            tc["id"]: json.loads(tc["function"]["arguments"]).get("query", question)
+            for m in messages[idx + 1 :]
+            for tc in m.get("tool_calls", [])
+            if tc["function"]["name"] == "search_policies"
+        }
+        return ModelTurn(content=self._answer(question, results, queries))
 
     # -- planning -----------------------------------------------------------
     def _plan(self, q: str) -> list[ToolCall]:
@@ -68,12 +75,16 @@ class LocalRuleModel:
             )
         elif suburb and re.search(r"outage|no water|supply|restor|interrupt", ql):
             calls.append(("get_outage_status", {"suburb": suburb.title()}))
+            # Multi-intent: live status plus a policy question in the same message.
+            if re.search(r"rebate|compensat|notif|update|how long|entitle", ql):
+                policy_part = re.split(r",?\s+and\s+", q, maxsplit=1)[-1]
+                calls.append(("search_policies", {"query": policy_part}))
         else:
             calls.append(("search_policies", {"query": q}))
         return [ToolCall(id=f"call_{i}", name=n, arguments=a) for i, (n, a) in enumerate(calls)]
 
     # -- answering ----------------------------------------------------------
-    def _answer(self, q: str, results: list[dict[str, Any]]) -> str:
+    def _answer(self, q: str, results: list[dict[str, Any]], queries: dict[str, str]) -> str:
         parts: list[str] = []
         for r in results:
             name, payload = r.get("name", ""), r["content"]
@@ -85,7 +96,7 @@ class LocalRuleModel:
                 continue
             data = json.loads(payload)
             if name == "search_policies":
-                parts.append(self._extractive(q, data))
+                parts.append(self._extractive(queries.get(r.get("tool_call_id"), q), data))
             elif name == "get_outage_status":
                 if not data:
                     parts.append("There are no current or planned outages recorded for that suburb.")

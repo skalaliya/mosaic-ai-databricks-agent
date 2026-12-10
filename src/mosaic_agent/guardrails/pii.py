@@ -26,3 +26,17 @@ def redact_pii(text: str) -> tuple[str, list[str]]:
             found.append(label)
             text = pattern.sub(f"<{label}>", text)
     return text, found
+
+
+_REDACTED_CLAUSE = re.compile(r"[^,.;?!]*<(?:" + "|".join(PATTERNS) + r")>[^,.;?!]*[,.;]?\s*")
+
+
+def strip_redacted_clauses(text: str) -> str:
+    """Drop clauses that only carried masked PII before using text as a search query.
+
+    "My email is <EMAIL>, how do I report discoloured water?" becomes
+    "how do I report discoloured water?". Without this, words like "email" and
+    "phone" left around the mask pull the privacy policy above the right answer.
+    """
+    stripped = _REDACTED_CLAUSE.sub("", text).strip()
+    return stripped or text
